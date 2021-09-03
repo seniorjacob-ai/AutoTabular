@@ -4,28 +4,57 @@ from multiprocessing import Pool
 
 import numpy as np
 import pandas as pd
-from sklearn.metrics import log_loss, mean_squared_error
+from autotabular.pipeline.components.base import AutotabularPreprocessingAlgorithm
+from autotabular.pipeline.constants import DENSE, UNSIGNED_DATA
+from ConfigSpace.configuration_space import ConfigurationSpace
+from sklearn.metrics import log_loss
 from sklearn.model_selection import train_test_split
-from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
+from sklearn.tree import DecisionTreeClassifier
 
 
-def get_binary_score(X_train, y_train, X_test, y_test):
-    clf = DecisionTreeClassifier(max_depth=3)
-    clf.fit(X_train, y_train)
-    pred = clf.predict_proba(X_test)[:, 1]
-    ll = log_loss(y_test, pred)
-    return ll
+class GoldenFeaturesTransformerClassification(AutotabularPreprocessingAlgorithm
+                                              ):
+
+    def __init__(self, features_count, random_state=None):
+        self.features_count = features_count
+
+        self.random_state = random_state
+
+    def fit(self, X, Y=None):
+
+        self.preprocessor = GoldenFeaturesTransformerOriginal(
+            features_count=self.features_count)
+        self.preprocessor.fit(X, Y)
+        return self
+
+    def transform(self, X):
+        if self.preprocessor is None:
+            raise NotImplementedError()
+        return self.preprocessor.transform(X)
+
+    @staticmethod
+    def get_properties(dataset_properties=None):
+        return {
+            'shortname': 'GoldenFeaturesTransformerClassification',
+            'name': 'Golden Features Transformer To generate new features',
+            'handles_regression': True,
+            'handles_classification': True,
+            'handles_multiclass': True,
+            'handles_multilabel': True,
+            'handles_multioutput': True,
+            # TODO document that we have to be very careful
+            'is_deterministic': False,
+            'input': (DENSE, UNSIGNED_DATA),
+            'output': (DENSE, UNSIGNED_DATA)
+        }
+
+    @staticmethod
+    def get_hyperparameter_search_space(dataset_properties=None):
+        cs = ConfigurationSpace()
+        return cs
 
 
-def get_regression_score(X_train, y_train, X_test, y_test):
-    clf = DecisionTreeRegressor(max_depth=3)
-    clf.fit(X_train, y_train)
-    pred = clf.predict(X_test)
-    ll = mean_squared_error(y_test, pred)
-    return ll
-
-
-def get_multiclass_score(X_train, y_train, X_test, y_test):
+def get_logloss_score(X_train, y_train, X_test, y_test):
     clf = DecisionTreeClassifier(max_depth=3)
     clf.fit(X_train, y_train)
     pred = clf.predict_proba(X_test)
@@ -104,13 +133,13 @@ def get_score(item):
             multiply_score)
 
 
-class GoldenFeaturesTransformer(object):
+class GoldenFeaturesTransformerOriginal(object):
 
     def __init__(self, features_count=None):
         self._new_features = []
         self._new_columns = []
         self._features_count = features_count
-        self._scorer = None
+        self._scorer = get_logloss_score
         self._error = None
 
     def fit(self, X, y):
@@ -224,8 +253,7 @@ class GoldenFeaturesTransformer(object):
         stratify = None
 
         if X.shape[0] > MAX_SIZE:
-            if self._ml_task != REGRESSION:
-                stratify = y
+            stratify = y
             X_train, _, y_train, _ = train_test_split(
                 X,
                 y,
@@ -234,8 +262,7 @@ class GoldenFeaturesTransformer(object):
                 stratify=stratify,
                 random_state=1,
             )
-            if self._ml_task != REGRESSION:
-                stratify = y_train
+            stratify = y_train
 
             X_train, X_test, y_train, y_test = train_test_split(
                 X_train,
@@ -246,8 +273,7 @@ class GoldenFeaturesTransformer(object):
                 random_state=1,
             )
         else:
-            if self._ml_task != REGRESSION:
-                stratify = y
+            stratify = y
             train_size = X.shape[0] // 4
             X_train, X_test, y_train, y_test = train_test_split(
                 X,
