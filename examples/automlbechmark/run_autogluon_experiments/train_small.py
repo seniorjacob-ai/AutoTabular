@@ -32,35 +32,48 @@ if __name__ == '__main__':
             'verbosity': 2,
         }
 
-        predictors, scores, eval_dict = task_utils.run_task(
-            task_id, n_folds=n_folds, init_args=init_args, fit_args=fit_args)
-        score = float(np.mean(scores))
-        if len(scores) > 1:
-            score_std = np.std(scores, ddof=1)
-        else:
-            score_std = 0.0  # Should this be np.inf?
-        print(
-            f'{task_name} score: {round(score, 5)} (+- {round(score_std, 5)})')
+        try:
+            predictors, scores, eval_dict = task_utils.run_task(
+                task_id,
+                n_folds=n_folds,
+                init_args=init_args,
+                fit_args=fit_args)
+            score = float(np.mean(scores))
+            if len(scores) > 1:
+                score_std = np.std(scores, ddof=1)
+            else:
+                score_std = 0.0  # Should this be np.inf?
+            print(
+                f'{task_name} score: {round(score, 5)} (+- {round(score_std, 5)})'
+            )
 
-        suffix = 'autogluon'
-        results_filename = '_'.join([
-            task_name,
-            suffix,
-        ]) + '.json'
-        with open(RESULTS_DIR / results_filename, 'w') as f:
-            json.dump(eval_dict, f, indent=4)
+            suffix = 'autogluon'
+            results_filename = '_'.join([
+                task_name,
+                suffix,
+            ]) + '.json'
+            with open(RESULTS_DIR / results_filename, 'w') as f:
+                json.dump(eval_dict, f, indent=4)
+        except:
+            pass
 
-        predictors, scores, eval_dict = task_transformer_utils.run_task(
-            task_id, n_folds=n_folds, init_args=init_args, fit_args=fit_args)
-        score = float(np.mean(scores))
-        if len(scores) > 1:
-            score_std = np.std(scores, ddof=1)
-        else:
-            score_std = 0.0  # Should this be np.inf?
-        print(
-            f'{task_name} score: {round(score, 5)} (+- {round(score_std, 5)})')
-
-        suffix = 'autogluon_transformer'
-        results_filename = '_'.join([task_name, suffix]) + '.json'
-        with open(RESULTS_DIR / results_filename, 'w') as f:
-            json.dump(eval_dict, f, indent=4)
+        try:
+            predictors, scores, eval_dict = task_transformer_utils.run_task(
+                task_id,
+                n_folds=n_folds,
+                init_args=init_args,
+                fit_args=fit_args)
+            score = float(np.mean(scores))
+            if len(scores) > 1:
+                score_std = np.std(scores, ddof=1)
+            else:
+                score_std = 0.0  # Should this be np.inf?
+            print(
+                f'{task_name} score: {round(score, 5)} (+- {round(score_std, 5)})'
+            )
+            suffix = 'autogluon_transformer'
+            results_filename = '_'.join([task_name, suffix]) + '.json'
+            with open(RESULTS_DIR / results_filename, 'w') as f:
+                json.dump(eval_dict, f, indent=4)
+        except:
+            pass
