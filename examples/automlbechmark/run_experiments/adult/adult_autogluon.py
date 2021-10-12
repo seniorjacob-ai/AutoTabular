@@ -23,15 +23,14 @@ if __name__ == '__main__':
     target_name = 'target'
     init_args = {'eval_metric': 'roc_auc', 'path': RESULTS_DIR}
 
-    cat_col_names = []
+    cat_col_names, cont_col_names = [], []
     for col in adult_data.columns:
-        if adult_data[col].dtype == 'object' and col != 'target':
+        # 50 is just a random number I choose here for this example
+        if adult_data[col].dtype == 'O' or adult_data[col].nunique(
+        ) < 50 and col != 'target':
             cat_col_names.append(col)
-
-    num_col_names = []
-    for col in adult_data.columns:
-        if adult_data[col].dtype == 'float' and col != 'target':
-            num_col_names.append(col)
+        elif col != 'target':
+            cont_col_names.append(col)
 
     num_classes = len(set(adult_data[target_name].values.ravel()))
 
