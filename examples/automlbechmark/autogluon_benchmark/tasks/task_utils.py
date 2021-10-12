@@ -53,6 +53,7 @@ def run_task(task,
     X, y, _, _ = task.get_dataset().get_data(task.target_name)
     predictors = []
     scores = []
+    eval_dict = []
     if isinstance(n_folds, int):
         n_folds = list(range(n_folds))
     for repeat_idx in range(n_repeats):
@@ -89,9 +90,10 @@ def run_task(task,
                     fit_args=fit_args)
                 predictors.append(predictor)
                 X_test[task.target_name] = y_test
+                eval_dict.append(predictor.evaluate(X_test))
                 scores.append(
                     predictor.evaluate(X_test)[predictor.eval_metric.name])
                 if print_leaderboard:
                     predictor.leaderboard(X_test)
 
-    return predictors, scores
+    return predictors, scores, eval_dict
